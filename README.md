@@ -29,7 +29,7 @@ This module uses SQL to analyse e-commerce sales, delivery, and logistics data u
 
 ## 5. Files Included
 - `Ecommerce_Logistics_SQL_Queries.sql` – Complete SQL query file.
-- `SQL_Query_Screenshots/` – Screenshots of query execution results.
+- `SQL execution screenshots – Individual screenshots showing query outputs.
 
 ## 6. Conclusion
 Successfully completed SQL implementation using PostgreSQL, covering data retrieval, filtering, aggregation, joins, and business KPI analysis.
