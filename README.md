@@ -1,105 +1,70 @@
-# DATA-ANALYST-TEAM-2-INTERNSHIP-PROJECT
-:::writing{variant="document" id="62841"}
-# DataCo Supply Chain – Data Quality Audit
+# DataCo Smart Supply Chain — Data Quality Audit (Branch: `LIYANA-KM`)
 
 ## Project Overview
 
-This project focuses on the data quality audit of the DataCo Supply Chain dataset. The objective is to inspect the dataset, identify missing values and duplicate records, validate important fields, and document data-quality issues before further analysis.
+This branch contains the complete **Data Quality Audit** for the **E-commerce Delivery & Logistics Performance Analysis** project. The audit inspects schema integrity, missing values, duplicates, data types, date sequences, categorical/numeric anomalies, and structural issues **directly against the canonical source CSV**.
 
-**Project phase:** Data Ingestion, Validation & Exploratory Analysis  
-**Role:** Data Quality Audit
+## Canonical Source Dataset
 
-## Dataset Information
+- **Source file:** `DataCoSupplyChainDataset.csv` (extracted from `8gx2fvg2k6-5.zip`; `latin1` encoding)
+- **Description file:** `DescriptionDataCoSupplyChain.csv` (52 rows × 2 columns)
+- **Dimensions:** **180,519 rows × 53 columns** (9,567,507 total cells)
+- **Grain:** Order-item line level (`180,519` unique `Order Item Id` values across `65,752` unique `Order Id` values; avg `2.75` items/order; `20,652` unique `Customer Id` values)
 
-- Source: DataCo Supply Chain Dataset
-- Records: 180,519
-- Columns: 53
-- Dataset grain: Order-item-level records
+> **Source Reconciliation Note:** Earlier preliminary audit figures (7,585 shifted rows, 31,552 invalid date sequences, 63,663 unique orders, missing `Order Status`/`Shipping Mode`/`Order State`/`Product Card Id`/`Product Category Id`/`shipping date`) originated from a separately obtained Excel file (`DataCoSupplyChainDataset.xlsx`) containing column-shift corruption and locale date-inversion bugs. All findings below and inside the updated workbook are recalculated directly from the **canonical ZIP CSV**.
 
-## Audit Activities
+## Deliverables
 
-The following checks were performed or investigated:
+- [Week1_data quality audit copy.xlsx](Week1_data%20quality%20audit%20copy.xlsx) — Updated 7-sheet audit workbook:
+  1. `AuditOverview` — Source metadata, summary KPIs, and side-by-side Excel-vs-CSV reconciliation table.
+  2. `AuditSummary` — Complete 53-column audit (dtypes, non-null, missing counts & percentages with denominator = 180,519, whitespace-only counts, unique counts, missingness classification, and notes).
+  3. `IssueLog` — 14 documented findings (`DQ-01` to `DQ-14`) with exact affected counts, denominators, severity, old Excel comparison, and recommended rules.
+  4. `Duplicates_and_Keys` — Exact duplicate checks, key uniqueness, functional dependencies, and item-level profit proof.
+  5. `Date_and_Shipping_Audit` — Date parsing checks, invalid sequence checks, cancellation breakdown, and order-item vs. unique-order delivery rates.
+  6. `Categorical_and_Numeric` — Ranges, distributions, negative values, formatting/whitespace, and encoding checks.
+  7. `Scope_and_Limitations` — Audit scope, unavailable project fields, privacy guidance, and next-stage rules.
 
-1. Missing-value analysis
-2. Duplicate-record identification
-3. Identifier uniqueness checks
-4. Order and delivery status validation
-5. Date and shipping-field validation
-6. Data type and consistency checks
-7. Documentation of data-quality issues
+## Key Verified Findings (Canonical CSV)
 
-## Preliminary Findings
+### 1. Missing Values (336,209 / 9,567,507 cells = 3.51%)
 
-### 1. Missing Values
+Only **4 of 53 columns** contain missing values (denominator = 180,519 rows):
 
-Missing values were identified in several columns:
+| Column | Missing Count | Missing % | Classification |
+|---|---:|---:|---|
+| `Product Description` | 180,519 | 100.00% | Unpopulated column (drop) |
+| `Order Zipcode` | 155,679 | 86.24% | Structural missingness: 100% populated for US orders (`24,840/24,840`), 100% NULL for non-US orders |
+| `Customer Lname` | 8 | 0.0044% | Genuine missingness (direct PII — drop from public dataset) |
+| `Customer Zipcode` | 3 | 0.0017% | Structural swap anomaly (ZIP codes `95758` ×2 and `91732` shifted into `Customer State` with `Customer City = 'CA'`) |
 
-| Column | Missing records |
-|---|---:|
-| Customer Lname | 8 |
-| Customer Zipcode | 3 |
-| Order State | 3,004 |
-| Order Status | 4,581 |
-| Order Zipcode | 148,094 |
-| Product Card Id | 3,004 |
-| Product Category Id | 4,581 |
-| Product Description | 172,934 |
-| Shipping date (DateOrders) | 3,004 |
-| Shipping Mode | 7,585 |
+### 2. Duplicates & Key Integrity
 
-### 2. Duplicate Records
+- **Exact duplicate rows:** `0`
+- **`Order Item Id`:** `180,519` unique values (reliable primary key)
+- **`Order Id`:** `65,752` unique values (repeats legitimately across multi-item orders)
+- **`Benefit per order` == `Order Profit Per Order`** (max diff `0.0`); varies inside `45,902` multi-item orders — **order-item-level profit**, not a repeated order total.
+- **`Sales per customer` == `Order Item Total`** (max diff `0.0`).
 
-- Exact duplicate rows: 0
-- Order IDs repeat because the dataset contains order-item-level records.
-- The `Order Item Id` field requires further investigation because its values do not consistently behave like reliable unique identifiers.
+### 3. Date, Shipping & Cancellation Validation
 
-### 3. Status Validation
+- **Explicit `%m/%d/%Y %H:%M` parsing:** `0` parse failures (`NaT`) and `0` rows where `shipping date (DateOrders) < order date (DateOrders)`.
+- **Important:** `shipping date (DateOrders)` is the **shipment** timestamp, not a customer delivery timestamp.
+- **Cancellation nuance:** `Delivery Status = 'Shipping canceled'` (`7,754` rows / `2,855` orders; `4.30%` of rows, `4.34%` of orders) combines `Order Status = 'CANCELED'` (`3,692` rows / `1,367` orders) **and** `SUSPECTED_FRAUD` (`4,062` rows / `1,488` orders).
+- **Actual late delivery rate** (`Shipping_Delay_Days = real - scheduled > 0`, excluding `Shipping canceled`):
+  - Order-item rows: `98,977 / 172,765` = **57.29%**
+  - Unique orders: `36,048 / 62,897` = **57.31%**
+- **`Late_delivery_risk`** is a separate risk indicator (not proof of actual late delivery, though it matches actual late status in this snapshot).
 
-The `Delivery Status` field contains four documented categories:
+### 4. Other Data Quality Issues
 
-- Late delivery
-- Advance shipping
-- Shipping on time
-- Shipping canceled
+- **Whitespace:** `Order Region` has trailing/double spaces in `'West of USA '`, `'US Center '`, and `'South of  USA '`. `Product Name` also contains trailing spaces.
+- **Zero-variance fields:** `Product Status` is constant `0` across all 180,519 rows; `Customer Email` and `Customer Password` are masked constants (`'XXXXXXXXX'`).
+- **Valid negatives:** `Benefit per order` has `33,784` negative rows (valid unprofitable lines — retain).
+- **Leading zeros:** Numeric parsing drops leading zeros on `75,508` `Customer Zipcode` rows and `1,087` `Order Zipcode` rows.
+- **Schema mismatch:** `DescriptionDataCoSupplyChain.csv` has 52 rows vs. 53 columns (missing `Order Zipcode`, casing mismatch on `Shipping date (DateOrders)`).
 
-The `Order Status` field contains unexpected values in addition to the documented order statuses. This requires further validation.
+## Scope, Limitations & Privacy
 
-### 4. Data Consistency Issues
-
-Several columns show signs of possible data misalignment or corruption:
-
-- `shipping date (DateOrders)` contains shipping-mode text in some records.
-- `Product Status` contains values that do not match its expected binary format.
-- `Product Category Id` contains unexpected URL-like values.
-- `Order Status` contains unexpected numeric values.
-
-These issues should be investigated against the original source before applying corrections.
-
-## Important Data Cleaning Decisions
-
-- Original data should be preserved.
-- Missing values should not be filled without a justified rule.
-- Suspicious records should be flagged rather than silently deleted.
-- Duplicate order IDs should not automatically be treated as duplicate records.
-- Invalid status and date values should be documented.
-- Sensitive customer information must be removed or masked before public GitHub publication.
-
-## Repository Status
-
-This repository documents the initial data-quality audit and its preliminary findings. Further work is required to complete the cleaned Excel workbook, detailed validation reports, and final quality checks.
-
-## Expected Deliverables
-
-- Audit summary
-- Missing-value analysis
-- Duplicate analysis
-- Status validation
-- Date and shipping validation
-- Issue log
-- Cleaning decisions
-- Cleaned dataset
-- Data dictionary
-
-## Conclusion
-
-The initial audit identified missing information, unexpected field values, and potential data-integrity problems. These findings demonstrate why data validation is necessary before conducting supply-chain performance analysis.
+- Unavailable fields: carrier identifier (`Shipping Mode` is a service tier, **not** a carrier), customer delivery timestamp, promised delivery date, verified warehouse-to-destination distance, delivery fee, and customer delivery ratings.
+- No personal customer records or names are displayed in this audit workbook.
+- Direct PII (`Customer Fname`, `Customer Lname`, `Customer Street`, `Customer Email`, `Customer Password`) and quasi-PII (`Customer Id`, `Order Customer Id`, `Customer Zipcode`, `Latitude`, `Longitude`) should be removed from public datasets.
