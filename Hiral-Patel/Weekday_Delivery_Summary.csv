@@ -1,0 +1,8 @@
+Order_Weekday,Total_Orders,Delayed_Orders,On_Time_Early_Orders,Average_Actual_Days,Average_Scheduled_Days,Average_Delay_Days,Delay_Percentage
+Monday,8931,5137,3794,3.51,2.95,0.56,57.52
+Tuesday,9003,5123,3880,3.5,2.95,0.55,56.9
+Wednesday,8975,5157,3818,3.52,2.94,0.58,57.46
+Thursday,8997,5186,3811,3.48,2.91,0.58,57.64
+Friday,9020,5153,3867,3.49,2.93,0.56,57.13
+Saturday,9012,5143,3869,3.51,2.95,0.56,57.07
+Sunday,8959,5149,3810,3.5,2.93,0.57,57.47
